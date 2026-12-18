@@ -212,28 +212,59 @@ function escapeChat(text) {
  div.textContent = text;
  return div.innerHTML;
 }
-
 function getBotReply(message) {
+ const leads = JSON.parse(
+  localStorage.getItem('expodesk_leads_v1') || '[]'
+ );
+
  const msg = message.toLowerCase();
 
- if (msg.includes("follow")) {
-  return "Follow up politely. Remind the customer about the exhibition benefits and ask if they would like to discuss stall availability.";
+ if (msg.includes('all') || msg.includes('total') || msg.includes('how many')) {
+  return `You have ${leads.length} recorded enquiries in ExpoDesk.`;
  }
 
- if (msg.includes("price") || msg.includes("cost")) {
-  return "Ask about the customer's preferred stall size and budget before preparing a quotation.";
+ if (
+  msg.includes('not contacted') ||
+  msg.includes('new leads') ||
+  msg.includes('pending contact')
+ ) {
+  const pending = leads.filter(lead => {
+   const status = String(lead.status || '').toLowerCase();
+   return ['new', 'not contacted', 'pending'].includes(status);
+  });
+
+  if (!pending.length) {
+   return 'No new or uncontacted enquiries found.';
+  }
+
+  return 'Enquiries awaiting contact:\n' +
+   pending.map((lead, i) =>
+    `${i + 1}. ${lead.company || 'Unknown company'} - ${lead.name || lead.contact || 'Unknown contact'} - ${lead.phone || 'No phone'}`
+   ).join('\n');
  }
 
- if (msg.includes("whatsapp") || msg.includes("message")) {
-  return "Hello! We are organising an upcoming exhibition. We would love to invite your company to participate. Would you be interested in receiving the details?";
+ if (msg.includes('confirmed')) {
+  const confirmed = leads.filter(lead =>
+   String(lead.status || '').toLowerCase() === 'confirmed'
+  );
+
+  return `You have ${confirmed.length} confirmed exhibitors.`;
  }
 
- if (msg.includes("sales") || msg.includes("customer")) {
-  return "Understand the customer's business, explain the exhibition audience, highlight networking opportunities and follow up.";
+ if (msg.includes('follow')) {
+  const pending = leads.filter(lead => lead.followup || lead.nextFollowup);
+
+  return `I found ${pending.length} enquiries with follow-up dates recorded.`;
  }
 
- return "I can help with exhibition sales, customer follow-ups, WhatsApp messages and pricing conversations. What would you like help with?";
-}
+ return `I can access ${leads.length} recorded enquiries. Ask me:
+ - Show all enquiries
+ - Show new leads
+ - Show confirmed exhibitors
+ - Show follow-ups`;
+} 
+
+
 </script>
 </body>
 </html>
